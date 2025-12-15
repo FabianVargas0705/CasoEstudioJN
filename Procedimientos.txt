@@ -1,0 +1,114 @@
+USE [CasoEstudioJN]
+GO
+/****** Object:  Table [dbo].[CasasSistema]    Script Date: 15/12/2025 01:03:16 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[CasasSistema](
+	[IdCasa] [bigint] IDENTITY(1,1) NOT NULL,
+	[DescripcionCasa] [varchar](30) NOT NULL,
+	[PrecioCasa] [decimal](10, 2) NOT NULL,
+	[UsuarioAlquiler] [varchar](30) NULL,
+	[FechaAlquiler] [datetime] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[IdCasa] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+/****** Object:  StoredProcedure [dbo].[sp_Casas_Alquilar]    Script Date: 15/12/2025 01:03:16 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[sp_Casas_Alquilar]
+    @IdCasa BIGINT,
+    @UsuarioAlquiler VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+
+    UPDATE dbo.CasasSistema
+    SET
+        UsuarioAlquiler = @UsuarioAlquiler,
+        FechaAlquiler = GETDATE()
+    WHERE
+        IdCasa = @IdCasa
+        AND UsuarioAlquiler IS NULL
+        AND FechaAlquiler IS NULL;
+
+    IF @@ROWCOUNT = 0
+    BEGIN
+        RAISERROR('No se pudo alquilar: la casa no existe o ya está reservada.', 16, 1);
+        RETURN;
+    END
+END
+GO
+/****** Object:  StoredProcedure [dbo].[sp_Casas_Consulta]    Script Date: 15/12/2025 01:03:16 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[sp_Casas_Consulta]
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+		IdCasa,
+        DescripcionCasa,
+        PrecioCasa,
+        UsuarioAlquiler,
+        CASE 
+            WHEN UsuarioAlquiler IS NULL AND FechaAlquiler IS NULL THEN 'Disponible'
+            ELSE 'Reservada'
+        END AS Estado,
+        FechaAlquiler
+    FROM dbo.CasasSistema
+    WHERE PrecioCasa BETWEEN 115000 AND 180000
+    ORDER BY
+        CASE 
+            WHEN UsuarioAlquiler IS NULL AND FechaAlquiler IS NULL THEN 0
+            ELSE 1
+        END,
+        IdCasa;
+END
+GO
+/****** Object:  StoredProcedure [dbo].[sp_Casas_Disponibles]    Script Date: 15/12/2025 01:03:16 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[sp_Casas_Disponibles]
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        IdCasa,
+        DescripcionCasa
+    FROM dbo.CasasSistema
+    WHERE UsuarioAlquiler IS NULL AND FechaAlquiler IS NULL
+    ORDER BY DescripcionCasa;
+END
+GO
+/****** Object:  StoredProcedure [dbo].[sp_Casas_PrecioPorId]    Script Date: 15/12/2025 01:03:16 p. m. ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE PROCEDURE [dbo].[sp_Casas_PrecioPorId]
+    @IdCasa BIGINT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT PrecioCasa
+    FROM dbo.CasasSistema
+    WHERE IdCasa = @IdCasa;
+END
+GO
+
+
