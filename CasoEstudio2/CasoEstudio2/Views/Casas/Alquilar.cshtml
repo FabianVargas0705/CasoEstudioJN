@@ -1,0 +1,71 @@
+﻿@{
+    ViewData["Title"] = "Alquilar Casa";
+}
+
+<h2 class="mb-4">Alquilar Casa</h2>
+
+<form asp-controller="Casas" asp-action="Alquilar" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label class="form-label">Casa</label>
+        <select class="form-select"
+                id="IdCasa"
+                name="IdCasa"
+                required>
+            <option value="">Seleccione una casa</option>
+            @foreach (var casa in ViewBag.Casas)
+            {
+                <option value="@casa.IdCasa">
+                    @casa.DescripcionCasa
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Precio Mensual</label>
+        <input type="text"
+               id="PrecioCasa"
+               class="form-control"
+               readonly />
+    </div>
+
+
+    <div class="mb-3">
+        <label class="form-label">Usuario</label>
+        <input type="text"
+               name="UsuarioAlquiler"
+               class="form-control"
+               required />
+        <span class="text-danger">
+            @Html.ValidationMessage("UsuarioAlquiler")
+        </span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Alquilar
+    </button>
+
+    <a asp-action="Consulta" class="btn btn-secondary">
+        Cancelar
+    </a>
+</form>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $("#IdCasa").change(function () {
+                let idCasa = $(this).val();
+
+                if (idCasa) {
+                    $.get("/Casas/ObtenerPrecio", { IdCasa: idCasa }, function (data) {
+                        $("#PrecioCasa").val(data);
+                    });
+                } else {
+                    $("#PrecioCasa").val("");
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,143 @@
+﻿@model IEnumerable<CasoEstudio2.Models.CasasModel>
+
+@{
+    ViewData["Title"] = "Consulta de Casas";
+}
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Mensaje"]
+    </div>
+}
+
+<h2 class="mb-4">Consulta de Casas</h2>
+
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+
+    <a asp-controller="Casas"
+       asp-action="Alquilar"
+       class="btn btn-success">
+        Alquilar Casa
+    </a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Descripción</th>
+            <th>Precio Mensual</th>
+            <th>Usuario</th>
+            <th>Estado</th>
+            <th>Fecha Alquiler</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            foreach (var casa in Model)
+            {
+                <tr>
+                    <td>@casa.DescripcionCasa</td>
+                    <td>₡ @casa.PrecioCasa.ToString("N2")</td>
+                    <td>@(string.IsNullOrEmpty(casa.UsuarioAlquiler) ? "-" : casa.UsuarioAlquiler)</td>
+                    <td>
+                        <span class="badge @(casa.Estado == "Disponible" ? "bg-success" : "bg-danger")">
+                            @casa.Estado
+                        </span>
+                    </td>
+                    <td>@(casa.FechaAlquiler?.ToString("dd/MM/yyyy") ?? "-")</td>
+                    <td>
+                        @if (casa.Estado == "Disponible")
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-primary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalAlquilar"
+                                    onclick="abrirModal(@casa.IdCasa)">
+                                Alquilar
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="text-muted">No disponible</span>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="6" class="text-center">
+                    No hay registros
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+
+<div class="modal fade" id="modalAlquilar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Casas" asp-action="Alquilar" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Alquilar Casa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" id="IdCasa" name="IdCasa" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Precio Mensual</label>
+                        <input type="text"
+                               id="PrecioCasa"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Usuario</label>
+                        <input type="text"
+                               name="UsuarioAlquiler"
+                               class="form-control"
+                               required />
+                        <span class="text-danger">
+                            @Html.ValidationMessage("UsuarioAlquiler")
+                        </span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">
+                        Alquilar
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function abrirModal(idCasa) {
+    console.log("IdCasa seleccionado:", idCasa);
+
+    $("#IdCasa").val(idCasa);
+    $("#PrecioCasa").val("");
+
+    $.get("/Casas/ObtenerPrecio", { IdCasa: idCasa }, function (data) {
+        $("#PrecioCasa").val(data);
+    });
+}
+    </script>
+}
